@@ -71,3 +71,12 @@ recipe_app/
   security/
     jwt_utils.py       # JWT encode/decode helpers
     permissions.py     # is_admin, is_owner checks
+
+## Application factory refactor
+
+- Moved Flask app into package `app/` with `app/__init__.py`.
+- Replaced global `app = Flask(__name__)` with `create_app(config_name)` factory.
+- Registered all routes and teardown handlers inside `create_app`.
+- Updated `wsgi.py` to import `create_app` and build `app = create_app("development")`.
+- Verified behavior unchanged via smoke test: register → login → list recipes.
+- Confirmed factory can create multiple independent app instances in a Python REPL.
