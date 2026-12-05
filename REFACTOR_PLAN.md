@@ -80,3 +80,7 @@ recipe_app/
 - Updated `wsgi.py` to import `create_app` and build `app = create_app("development")`.
 - Verified behavior unchanged via smoke test: register → login → list recipes.
 - Confirmed factory can create multiple independent app instances in a Python REPL.
+
+## Config
+
+- [x] Introduce Config base class and per-environment configs (DevelopmentConfig, ProductionConfig), and wire config selection into create_app so DEBUG and DATABASE_URL differ by environment.

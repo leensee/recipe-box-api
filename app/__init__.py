@@ -6,6 +6,7 @@ from security_utils import hash_password, verify_password, DUMMY_HASH
 from dotenv import load_dotenv # pyright: ignore[reportMissingImports]
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from config import Config, DevelopmentConfig, ProductionConfig
 
 load_dotenv()
 
@@ -90,8 +91,16 @@ def recipe_to_dict(row):
     }
 
 
-def create_app(config_name):
+def create_app(config_name="development"):
     app = Flask(__name__)
+
+    config_classes = {
+        "development": DevelopmentConfig,
+        "production": ProductionConfig,
+    }
+
+    config_class = config_classes.get(config_name, Config)
+    app.config.from_object(config_class)
 
     @app.teardown_appcontext
     def close_db(exception):
