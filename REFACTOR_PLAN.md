@@ -89,8 +89,6 @@ app/
   security_utils.py # password hashing, token handling
   ...
 
-
-
 ## Blueprints refactor
 
 - [x] Extract auth routes into `auth_bp` in `app/routes/auth.py`:
@@ -139,3 +137,127 @@ app/
       permissions.py# is_admin, is_owner checks
 
 - [ ] Gradually move logic from route functions into service-style modules (auth logic, recipes logic, etc.), keeping the punlic API contract unchanged.
+
+## Give routes one job
+
+### Phase 1 – Map responsibilities in `recipes` routes
+
+- [x] Tag each line/chunk in `create_recipe` as __HTTP__, __business__, or __data__
+- [x] Tag each line/chunk in `update_recipe` as __HTTP__, __business__, or __data__
+- [x] Do a quick scan of all handlers in `recipes.py` and confirm all three responsibilities are present
+
+---
+
+### Phase 2 – Extract database access into `app/db.py`
+
+- [x] Create `app/db.py`
+- [x] Move `get_db()` from `app/__init__.py` into `app/db.py`
+- [x] Move `close_db()` from `app/__init__.py` into `app/db.py`
+- [x] In `app/db.py`, import `sqlite3`, `current_app`, and `g`
+- [x] In `app/__init__.py` import `close_db` from `app.db`
+- [x] Remove the old `get_db` and `close_db` definitions from `app/__init__.py`
+- [x] Start the app and hit any endpoint to confirm no DB import/teardown errors
+
+---
+
+### Phase 3 – Extract recipe data access into a data layer
+
+- [x] Create `app/models.py` with a `recipe_to_dict(row)` helper
+- [x] Make `recipes.py` import and use `recipe_to_dict` from `app.models`
+- [x] Create a `recipes`-focused data module (e.g. `app/recipe_data.py` or similar)
+- [x] Move raw SQL for recipes (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) into this data module
+- [x] Expose small functions like:
+  - `[x] get_recipe_by_id(db, recipe_id)`
+  - `[x] insert_recipe(db, data, user_id)`
+  - `[x] update_recipe_row(db, recipe_id, fields, values)`
+  - `[x] delete_recipe_row(db, recipe_id)`
+- [x] Make routes call these helpers instead of writing SQL directly
+- [x] Confirm no raw SQL for recipes remains in `routes/recipes.py`
+
+---
+
+### Phase 4 – Extract business rules into a recipe service
+
+- [ ] Create `app/services/recipe_service.py`
+- [ ] Move field validation logic for recipes (e.g. `RECIPE_FIELDS_ERROR` checks) into service functions
+- [ ] Move permission logic that uses `can_modify_recipe` / ownership into service functions
+- [ ] Move “nothing to update”, “recipe not found”, and other business decisions into the service layer
+- [ ] Make the service functions __not__ depend on Flask (`request`, `jsonify`, `g`, status codes)
+- [ ] Adjust `routes/recipes.py` to:
+  - [ ] Read HTTP input (`request`, path params)
+  - [ ] Call service functions
+  - [ ] Turn service results into HTTP responses (`jsonify`, status codes)
+
+---
+
+### Phase 5 – Extract boundary checks into middleware
+
+- [ ] Create `app/middleware.py`
+- [ ] Move ownership/admin-related decorators and boundary checks from `app/__init__.py` into `middleware.py`
+  - [ ] `login_required`
+  - [ ] `admin_required`
+  - [ ] Anything like `is_owner_or_admin` or `can_modify_recipe` (if present)
+- [ ] Ensure middleware still uses `g.current_user` as before
+- [ ] In `routes`, import decorators from `app.middleware` instead of `app.__init__`
+- [ ] Confirm decorator behavior (auth required, admin-only, ownership checks) has __not__ changed
+
+---
+
+### Phase 6 – Keep API contract the same
+
+- [ ] Do __not__ change:
+  - [ ] URL paths
+  - [ ] HTTP methods
+  - [ ] Request body formats
+  - [ ] Response JSON shapes
+  - [ ] Status codes
+- [ ] After refactor, compare before/after for one happy-path call (e.g. `GET /recipes`) and confirm:
+  - [ ] Same status
+  - [ ] Same JSON keys
+  - [ ] Same semantics
+
+---
+
+### Phase 7 – Mid-unit smoke test
+
+From a clean run of your app:
+
+- [ ] Register a user  
+  - [ ] `POST /register` returns `201` and user JSON
+- [ ] Log in  
+  - [ ] `POST /login` returns `200` and a Bearer token
+- [ ] List recipes  
+  - [ ] `GET /recipes` without auth returns `200` and public recipes list
+
+Record in your notes:
+
+- [ ] Exact status codes you observed
+- [ ] One sample JSON response for `GET /recipes`
+
+---
+
+### Phase 8 – Count responsibilities left in `routes/recipes.py`
+
+Scan `routes/recipes.py` and count:
+
+- [ ] Number of __HTTP__ responsibilities left (request in, response out)
+- [ ] Number of __business__ rules left (should be minimal or zero)
+- [ ] Number of __data__ operations left (should be zero)
+
+Confirm:
+
+- [ ] No SQL strings in `routes/recipes.py`
+- [ ] No `get_db()` calls in `routes/recipes.py`
+- [ ] Only responsibility: glue between HTTP layer and service layer
+
+---
+
+### Phase 9 – Clean up and commit
+
+- [ ] Run `git status` and review changed files
+- [ ] Skim diffs for accidental API contract changes (paths, methods, status codes, JSON keys)
+- [ ] Choose a clear commit message, e.g.  
+  - `[ ] "Refactor recipes routes into service and data layers"`
+- [ ] Commit your work
+
+---

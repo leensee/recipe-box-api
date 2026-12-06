@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
-from app import JWT_SECRET, get_db
+from app import JWT_SECRET 
+from app.db import get_db
 import sqlite3
 from security_utils import hash_password, verify_password, DUMMY_HASH
 from datetime import datetime, timedelta, timezone

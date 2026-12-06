@@ -1,51 +1,41 @@
 from flask import Blueprint, jsonify, request, g
-from app import get_db, load_authenticated_identity, auth_error_response, recipe_to_dict, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
+from app.db import get_db
+from app import load_authenticated_identity, auth_error_response, recipe_to_dict, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
 import sqlite3
+from app.recipe_data import get_recipe_by_id, update_recipe_row, insert_recipe, delete_recipe_row, list_public_recipes, list_all_recipes_for_admin, list_recipes_for_user
+
 
 recipes_bp = Blueprint("recipes", __name__)
 
 @recipes_bp.get("/recipes")
 def list_recipes():
-    db = get_db()
     if "Authorization" not in request.headers:
-        rows = db.execute(
-            "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-        ).fetchall()
+        rows = list_public_recipes()
         return jsonify([recipe_to_dict(r) for r in rows])
     user_id, role, error = load_authenticated_identity()
     if error:
         return auth_error_response(*error)
     if role == "admin":
-        rows = db.execute("SELECT * FROM recipes ORDER BY id").fetchall()
+        rows = list_all_recipes_for_admin()
     else:
-        rows = db.execute(
-            """
-            SELECT * FROM recipes
-            WHERE is_public = 1 OR owner_id = ?
-            ORDER BY id
-            """,
-            (user_id,),
-        ).fetchall()
+        rows = list_recipes_for_user(user_id)
     return jsonify([recipe_to_dict(r) for r in rows])
 
 @recipes_bp.get("/recipes/<int:recipe_id>")
 def get_recipe(recipe_id):
-    db = get_db()
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    if row is None:
+    recipe = get_recipe_by_id(recipe_id)
+    if recipe is None:
         return jsonify({"error": "Recipe not found"}), 404
-    if row["is_public"] == 1:
-        return jsonify(recipe_to_dict(row))
+    if recipe["is_public"] == 1:
+        return jsonify(recipe_to_dict(recipe))
     user_id, role, error = load_authenticated_identity()
     if error:
         return auth_error_response(*error)
-    if not can_modify_recipe(user_id, role, row):
+    if not can_modify_recipe(user_id, role, recipe):
         return jsonify(
             {"error": "You do not have permission to view this recipe"}
         ), 403
-    return jsonify(recipe_to_dict(row))
+    return jsonify(recipe_to_dict(recipe))
 
 @recipes_bp.post("/recipes")
 @require_auth
@@ -61,42 +51,21 @@ def create_recipe():
         or not data["ingredients"]
     ):
         return jsonify({"error": RECIPE_FIELDS_ERROR}), 400
-    db = get_db()
     try:
-        cursor = db.execute(
-            """
-            INSERT INTO recipes (
-            title, ingredients, instructions, is_public, owner_id
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                data["title"],
-                data["ingredients"],
-                data.get("instructions", ""),
-                1 if data.get("is_public", True) else 0,
-                user_id,
-            ),
-        )
-        db.commit()
+        recipe_id = insert_recipe(data, user_id)
     except sqlite3.IntegrityError:
         return jsonify({
             "error": "A recipe with that title already exists"
         }), 409
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (cursor.lastrowid,)
-    ).fetchone()
-    return jsonify(recipe_to_dict(row)), 201
+    recipe = get_recipe_by_id(recipe_id)
+    return jsonify(recipe_to_dict(recipe)), 201
 
 @recipes_bp.patch("/recipes/<int:recipe_id>")
 @require_auth
 def update_recipe(recipe_id):
     user_id = g.current_user_id
     role = g.current_user_role
-    db = get_db()
-    recipe = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
+    recipe = get_recipe_by_id(recipe_id)
     if recipe is None:
         return jsonify({"error": "Recipe not found"}), 404
     if not can_modify_recipe(user_id, role, recipe):
@@ -121,36 +90,26 @@ def update_recipe(recipe_id):
         values.append(1 if data["is_public"] else 0)
     if not fields:
         return jsonify({"error": "Nothing to update"}), 400
-    values.append(recipe_id)
     try:
-        cursor = db.execute(
-            f"UPDATE recipes SET {', '.join(fields)} WHERE id = ?", values
-        )
-        db.commit()
+        update_recipe_row(recipe_id, fields, values)
     except sqlite3.IntegrityError:
         return jsonify({
             "error": "A recipe with that title already exists"
         }), 409
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    return jsonify(recipe_to_dict(row))
+    recipe = get_recipe_by_id(recipe_id)
+    return jsonify(recipe_to_dict(recipe))
 
 @recipes_bp.delete("/recipes/<int:recipe_id>")
 @require_auth
 def delete_recipe(recipe_id):
     user_id = g.current_user_id
     role = g.current_user_role
-    db = get_db()
-    recipe = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
+    recipe = get_recipe_by_id(recipe_id)
     if recipe is None:
         return jsonify({"error": "Recipe not found"}), 404
     if not can_modify_recipe(user_id, role, recipe):
         return jsonify(
             {"error": "You do not have permission to delete this recipe"}
         ), 403
-    db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
-    db.commit()
+    delete_recipe_row(recipe_id)
     return "", 204

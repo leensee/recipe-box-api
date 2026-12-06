@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import jwt  # pyright: ignore[reportMissingImports]
-from flask import Flask, g, jsonify, request, current_app
+from flask import Flask, app, g, jsonify, request, current_app
 from security_utils import hash_password, verify_password, DUMMY_HASH
 from dotenv import load_dotenv # pyright: ignore[reportMissingImports]
 from functools import wraps
@@ -74,15 +74,6 @@ def require_auth(f):
     return wrapper
 
 
-def get_db():
-    if "db" not in g:
-        db_url = current_app.config["DATABASE_URL"]
-        g.db = sqlite3.connect(db_url)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-    return g.db
-
-
 def recipe_to_dict(row):
     return {
         "id": row["id"],
@@ -104,11 +95,8 @@ def create_app(config_name="development"):
     config_class = config_classes.get(config_name, Config)
     app.config.from_object(config_class)
 
-    @app.teardown_appcontext
-    def close_db(exception):
-        db = g.pop("db", None)
-        if db is not None:
-            db.close()
+    from app.db import close_db
+    app.teardown_appcontext(close_db)
 
     @app.get("/")
     def hello():
