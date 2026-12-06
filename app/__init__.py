@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import jwt  # pyright: ignore[reportMissingImports]
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, request, current_app
 from security_utils import hash_password, verify_password, DUMMY_HASH
 from dotenv import load_dotenv # pyright: ignore[reportMissingImports]
 from datetime import datetime, timedelta, timezone
@@ -13,7 +13,8 @@ load_dotenv()
 JWT_SECRET = os.environ.get("JWT_SECRET")
 if JWT_SECRET is None:
     raise RuntimeError("JWT_SECRET environment variable is not set")
-DATABASE = "recipes.db"
+if os.environ.get("DATABASE_URL") is None:
+    raise RuntimeError("DATABASE_URL environment variable is not set")
 RECIPE_FIELDS_ERROR = (
     "Title and ingredients must be non-empty strings; "
     "instructions must be a string"
@@ -76,10 +77,12 @@ def require_auth(f):
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DATABASE)
+        db_url = current_app.config["DATABASE_URL"]
+        g.db = sqlite3.connect(db_url)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
     return g.db
+
 
 def recipe_to_dict(row):
     return {

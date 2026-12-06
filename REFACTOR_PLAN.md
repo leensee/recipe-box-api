@@ -83,4 +83,6 @@ recipe_app/
 
 ## Config
 
-- [x] Introduce Config base class and per-environment configs (DevelopmentConfig, ProductionConfig), and wire config selection into create_app so DEBUG and DATABASE_URL differ by environment.
+- [x] Introduce Config base class and per-environment configs (`DevelopmentConfig`, `ProductionConfig`), and wire config selection into create_app so DEBUG and `DATABASE_URL` differ by environment.
+
+- [x] Move `JWT_SECRET` and `DATABASE_URL` into environment variables loaded via `.env`; add `.env.example` and startup validation for required vars.
