@@ -86,3 +86,8 @@ recipe_app/
 - [x] Introduce Config base class and per-environment configs (`DevelopmentConfig`, `ProductionConfig`), and wire config selection into create_app so DEBUG and `DATABASE_URL` differ by environment.
 
 - [x] Move `JWT_SECRET` and `DATABASE_URL` into environment variables loaded via `.env`; add `.env.example` and startup validation for required vars.
+
+## Blueprints
+
+- [x] Extract auth routes (`/register`, `/login`) into `auth_bp` blueprint (no prefix).
+- [x] Extract recipe routes (`/recipes`, `/recipes/<int:recipe_id>`) into recipes_bp blueprint (no prefix).
