@@ -51,43 +51,91 @@
 
 - Total acceptance items: 14
 
-## Target package layout (planned)
-
-recipe_app/
-  __init__.py          # later: assemble the app
-
-  auth/
-    routes.py          # login, register endpoints
-    logic.py           # password hashing, token handling
-
-  recipes/
-    routes.py          # recipe CRUD endpoints
-    logic.py           # ownership + validation rules
-
-  db/
-    connection.py      # get_db, DB setup
-    models.py          # later: data structures / queries
-
-  security/
-    jwt_utils.py       # JWT encode/decode helpers
-    permissions.py     # is_admin, is_owner checks
-
 ## Application factory refactor
 
-- Moved Flask app into package `app/` with `app/__init__.py`.
-- Replaced global `app = Flask(__name__)` with `create_app(config_name)` factory.
-- Registered all routes and teardown handlers inside `create_app`.
-- Updated `wsgi.py` to import `create_app` and build `app = create_app("development")`.
-- Verified behavior unchanged via smoke test: register → login → list recipes.
-- Confirmed factory can create multiple independent app instances in a Python REPL.
+- [x] Move Flask app into package `app/` with `app/__init__.py`.
+- [x] Replace global `app = Flask(__name__)` with `create_app(config_name)` factory.
+- [x] Register all routes and teardown handlers inside `create_app`.
+- [x] Update `wsgi.py` to import `create_app` and build `app = create_app("development")`.
+- [x] Verify behavior unchanged via smoke test: register → login → list recipes.
+- [x] Confirm factory can create multiple independent app instances in a Python REPL.
 
 ## Config
 
 - [x] Introduce Config base class and per-environment configs (`DevelopmentConfig`, `ProductionConfig`), and wire config selection into create_app so DEBUG and `DATABASE_URL` differ by environment.
-
 - [x] Move `JWT_SECRET` and `DATABASE_URL` into environment variables loaded via `.env`; add `.env.example` and startup validation for required vars.
 
-## Blueprints
+## Target package layout (incremental steps)
 
-- [x] Extract auth routes (`/register`, `/login`) into `auth_bp` blueprint (no prefix).
-- [x] Extract recipe routes (`/recipes`, `/recipes/<int:recipe_id>`) into recipes_bp blueprint (no prefix).
+- [x] Move Flask app into package `app/` with `app/__init__.py`.
+- [x] Introduce `create_app(config_name)` factory and register routes/teardown inside it.
+- [x] Add `app/routes/recipes.py` with `recipes_bp` for all `/recipes` routes.
+- [x] Add `app/routes/auth.py` with `auth_bp` for `/register` and `/login`.
+- [ ] Move remaining non-auth/non-recipes routes into feature-specific blueprints.
+- [ ] Further separate logic (auth, recipes, db, security) into dedicated modules.
+
+Current high-level layout:
+
+app/
+
+  __init__.py       # application factory, root routes, teardown
+
+  routes/
+    auth.py         # auth_bp: /register, /login
+    recipes.py      # recipes_bp: /recipes CRUD
+
+  db.py             # get_db and DB setup
+
+  security_utils.py # password hashing, token handling
+  ...
+
+
+
+## Blueprints refactor
+
+- [x] Extract auth routes into `auth_bp` in `app/routes/auth.py`:
+  - `POST /register`
+  - `POST /login`
+  - Register `auth_bp` in `create_app` with no URL prefix to keep paths `/register` and `/login`.
+
+- [x] Extract recipe routes into `recipes_bp` in `app/routes/recipes.py`:
+  - `GET /recipes`
+  - `GET /recipes/<int:recipe_id>`
+  - `POST /recipes`
+  - `PATCH /recipes/<int:recipe_id>`
+  - `DELETE /recipes/<int:recipe_id>`
+  - Register `recipes_bp` in `create_app` with no URL prefix to keep all `/recipes...` paths unchanged.
+
+- [x] Verify post-refactor behavior with smoke tests:
+  - `POST /register` (201) → user JSON
+  - `POST /login` (200) → JWT token
+  - `GET /recipes` with and without `Authorization` → same public recipes as before.
+
+- Counted facts:
+  - Routes moved into blueprints: 7
+  - Routes left in factory: 2 (`GET /` and one non-auth/non-recipes route)
+
+## Longer-term refactor plan (future)
+
+- [ ] Split feature areas into subpackages (example sketch, not current state)
+
+  recipe_app/
+    __init__.py
+
+    auth/
+      routes.py     # login, register endpoints
+      logic.py      # password hashing, token handling
+
+    recipes/
+      routes.py     # recipe CRUD endpoints
+      logic.py      # ownership + validation rules
+
+    db/
+      connection.py # get_db, DB setup
+      models.py     # later: data structures / queries
+
+    security/
+      jwt_utils.py  # JWT encode/decode helpers
+      permissions.py# is_admin, is_owner checks
+
+- [ ] Gradually move logic from route functions into service-style modules (auth logic, recipes logic, etc.), keeping the punlic API contract unchanged.
