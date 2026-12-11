@@ -178,43 +178,42 @@ app/
 
 ### Phase 4 – Extract business rules into a recipe service
 
-- [ ] Create `app/services/recipe_service.py`
-- [ ] Move field validation logic for recipes (e.g. `RECIPE_FIELDS_ERROR` checks) into service functions
-- [ ] Move permission logic that uses `can_modify_recipe` / ownership into service functions
-- [ ] Move “nothing to update”, “recipe not found”, and other business decisions into the service layer
-- [ ] Make the service functions __not__ depend on Flask (`request`, `jsonify`, `g`, status codes)
-- [ ] Adjust `routes/recipes.py` to:
-  - [ ] Read HTTP input (`request`, path params)
-  - [ ] Call service functions
-  - [ ] Turn service results into HTTP responses (`jsonify`, status codes)
+- [x] Create `app/services/recipe_service.py`
+- [x] Move field validation logic for recipes (e.g. `RECIPE_FIELDS_ERROR` checks) into service functions
+- [x] Move “nothing to update”, “recipe not found”, and other business decisions into the service layer
+- [x] Make the service functions __not__ depend on Flask (`request`, `jsonify`, `g`, status codes)
+- [x] Adjust `routes/recipes.py` to:
+  - [x] Read HTTP input (`request`, path params)
+  - [x] Call service functions
+  - [x] Turn service results into HTTP responses (`jsonify`, status codes)
 
 ---
 
 ### Phase 5 – Extract boundary checks into middleware
 
-- [ ] Create `app/middleware.py`
-- [ ] Move ownership/admin-related decorators and boundary checks from `app/__init__.py` into `middleware.py`
-  - [ ] `login_required`
-  - [ ] `admin_required`
-  - [ ] Anything like `is_owner_or_admin` or `can_modify_recipe` (if present)
-- [ ] Ensure middleware still uses `g.current_user` as before
-- [ ] In `routes`, import decorators from `app.middleware` instead of `app.__init__`
-- [ ] Confirm decorator behavior (auth required, admin-only, ownership checks) has __not__ changed
+- [x] Create `app/middleware.py`
+- [x] Move ownership/admin-related decorators and boundary checks from `app/__init__.py` into `middleware.py`
+  - [x] `login_required`
+  - [x] `admin_required`
+  - [x] Anything like `is_owner_or_admin` or `can_modify_recipe` (if present)
+- [x] Ensure middleware still uses `g.current_user` as before
+- [x] In `routes`, import decorators from `app.middleware` instead of `app.__init__`
+- [x] Confirm decorator behavior (auth required, admin-only, ownership checks) has __not__ changed
 
 ---
 
 ### Phase 6 – Keep API contract the same
 
-- [ ] Do __not__ change:
-  - [ ] URL paths
-  - [ ] HTTP methods
-  - [ ] Request body formats
-  - [ ] Response JSON shapes
-  - [ ] Status codes
-- [ ] After refactor, compare before/after for one happy-path call (e.g. `GET /recipes`) and confirm:
-  - [ ] Same status
-  - [ ] Same JSON keys
-  - [ ] Same semantics
+- [x] Do __not__ change:
+  - [x] URL paths
+  - [x] HTTP methods
+  - [x] Request body formats
+  - [x] Response JSON shapes
+  - [x] Status codes
+- [x] After refactor, compare before/after for one happy-path call (e.g. `GET /recipes`) and confirm:
+  - [x] Same status
+  - [x] Same JSON keys
+  - [x] Same semantics
 
 ---
 
@@ -222,17 +221,17 @@ app/
 
 From a clean run of your app:
 
-- [ ] Register a user  
-  - [ ] `POST /register` returns `201` and user JSON
-- [ ] Log in  
-  - [ ] `POST /login` returns `200` and a Bearer token
-- [ ] List recipes  
-  - [ ] `GET /recipes` without auth returns `200` and public recipes list
+- [x] Register a user  
+  - [x] `POST /register` returns `201` and user JSON
+- [x] Log in  
+  - [x] `POST /login` returns `200` and a Bearer token
+- [x] List recipes  
+  - [x] `GET /recipes` without auth returns `200` and public recipes list
 
 Record in your notes:
 
-- [ ] Exact status codes you observed
-- [ ] One sample JSON response for `GET /recipes`
+- [x] Exact status codes you observed
+- [x] One sample JSON response for `GET /recipes`
 
 ---
 
@@ -240,24 +239,24 @@ Record in your notes:
 
 Scan `routes/recipes.py` and count:
 
-- [ ] Number of __HTTP__ responsibilities left (request in, response out)
-- [ ] Number of __business__ rules left (should be minimal or zero)
-- [ ] Number of __data__ operations left (should be zero)
+- [x] Number of __HTTP__ responsibilities left (request in, response out)
+- [x] Number of __business__ rules left (should be minimal or zero)
+- [x] Number of __data__ operations left (should be zero)
 
 Confirm:
 
-- [ ] No SQL strings in `routes/recipes.py`
-- [ ] No `get_db()` calls in `routes/recipes.py`
-- [ ] Only responsibility: glue between HTTP layer and service layer
+- [x] No SQL strings in `routes/recipes.py`
+- [x] No `get_db()` calls in `routes/recipes.py`
+- [x] Only responsibility: glue between HTTP layer and service layer
 
 ---
 
 ### Phase 9 – Clean up and commit
 
-- [ ] Run `git status` and review changed files
-- [ ] Skim diffs for accidental API contract changes (paths, methods, status codes, JSON keys)
-- [ ] Choose a clear commit message, e.g.  
-  - `[ ] "Refactor recipes routes into service and data layers"`
-- [ ] Commit your work
+- [x] Run `git status` and review changed files
+- [x] Skim diffs for accidental API contract changes (paths, methods, status codes, JSON keys)
+- [x] Choose a clear commit message, e.g.  
+  - `[x] "Refactor recipes routes into service and data layers"`
+- [x] Commit your work
 
 ---

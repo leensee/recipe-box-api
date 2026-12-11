@@ -1,0 +1,34 @@
+from app import RECIPE_FIELDS_ERROR
+
+def validate_recipe_payload_for_create(data):
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("title"), str)
+        or not isinstance(data.get("ingredients"), str)
+        or not isinstance(data.get("instructions", ""), str)
+        or not data["title"].strip()
+        or not data["ingredients"].strip()
+    ):
+        return False, RECIPE_FIELDS_ERROR
+    return True, None
+
+def validate_recipe_payload_for_update(data):
+    if not isinstance(data, dict) or not data:
+        return False, "A JSON body is required", [], []
+    fields, values = [], []
+    for column in ("title", "ingredients", "instructions"):
+        if column in data:
+            value = data[column]
+            if not isinstance(value, str) or (
+                column != "instructions" and not value.strip()
+            ):
+                return False, RECIPE_FIELDS_ERROR, [], []
+            fields.append(f"{column} = ?")
+            values.append(value)
+    if "is_public" in data:
+        fields.append("is_public = ?")
+        values.append(1 if data["is_public"] else 0)
+    if not fields:
+        return False, "Nothing to update", [], []
+    return True, None, fields, values
+        

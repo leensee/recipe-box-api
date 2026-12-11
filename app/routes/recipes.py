@@ -1,9 +1,10 @@
 from flask import Blueprint, jsonify, request, g
 from app.db import get_db
-from app import load_authenticated_identity, auth_error_response, recipe_to_dict, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
+from app import load_authenticated_identity, auth_error_response, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
 import sqlite3
 from app.recipe_data import get_recipe_by_id, update_recipe_row, insert_recipe, delete_recipe_row, list_public_recipes, list_all_recipes_for_admin, list_recipes_for_user
-
+from app.services.recipe_service import validate_recipe_payload_for_create, validate_recipe_payload_for_update
+from app.models import recipe_to_dict
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -42,15 +43,9 @@ def get_recipe(recipe_id):
 def create_recipe():
     user_id = g.current_user_id
     data = request.get_json(silent=True)
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("title"), str)
-        or not isinstance(data.get("ingredients"), str)
-        or not isinstance(data.get("instructions", ""), str)
-        or not data["title"]
-        or not data["ingredients"]
-    ):
-        return jsonify({"error": RECIPE_FIELDS_ERROR}), 400
+    ok, error = validate_recipe_payload_for_create(data)
+    if not ok:
+        return jsonify({"error": error}), 400
     try:
         recipe_id = insert_recipe(data, user_id)
     except sqlite3.IntegrityError:
@@ -73,23 +68,9 @@ def update_recipe(recipe_id):
             {"error": "You do not have permission to modify this recipe"}
             ), 403
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not data:
-        return jsonify({"error": "A JSON body is required"}), 400
-    fields, values = [], []
-    for column in ("title", "ingredients", "instructions"):
-        if column in data:
-            value = data[column]
-            if not isinstance(value, str) or (
-                column != "instructions" and not value
-            ):
-                return jsonify({"error": RECIPE_FIELDS_ERROR}), 400
-            fields.append(f"{column} = ?")
-            values.append(value)
-    if "is_public" in data:
-        fields.append("is_public = ?")
-        values.append(1 if data["is_public"] else 0)
-    if not fields:
-        return jsonify({"error": "Nothing to update"}), 400
+    ok, error, fields, values = validate_recipe_payload_for_update(data)
+    if not ok:
+        return jsonify({"error": error}), 400
     try:
         update_recipe_row(recipe_id, fields, values)
     except sqlite3.IntegrityError:
