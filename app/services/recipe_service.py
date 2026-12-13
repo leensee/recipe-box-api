@@ -1,4 +1,5 @@
 from app import RECIPE_FIELDS_ERROR
+from app.data.recipe_data import list_recipes_owned_by_user
 
 def validate_recipe_payload_for_create(data):
     if (
@@ -31,4 +32,6 @@ def validate_recipe_payload_for_update(data):
     if not fields:
         return False, "Nothing to update", [], []
     return True, None, fields, values
-        
+
+def list_recipes_for_current_user(user_id):
+    return list_recipes_owned_by_user(user_id)       

@@ -61,3 +61,15 @@ def list_recipes_for_user(user_id):
         (user_id,),
     ).fetchall()
     return rows
+
+def list_recipes_owned_by_user(user_id):
+    db = get_db()
+    rows = db.execute(
+        """
+        SELECT * FROM recipes 
+        WHERE owner_id = ? 
+        ORDER BY id
+        """,
+        (user_id,)
+    ).fetchall()
+    return rows

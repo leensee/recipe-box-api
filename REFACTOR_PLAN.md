@@ -260,3 +260,14 @@ Confirm:
 - [x] Commit your work
 
 ---
+
+## Auth Restructure
+
+- [x] Create `services/auth_service.py` with functions:
+  - [x] `register_user(data)`
+  - [x] `authenticate_user(data)`
+- [x] Create `data/auth_data.py with DB helpers:
+  - [x] `get_user_by_username(username)`
+  - [x] `insert_user(username, email, password_hash)`
+- [x] Move `security_utils.py` into `/services`
+- [x] Update `routes/auth.py` to call service functions instread of doing SQL/hashing directly.

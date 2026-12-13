@@ -1,10 +1,9 @@
 from flask import Blueprint, jsonify, request, g
-from app.db import get_db
 from app import load_authenticated_identity, auth_error_response, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
-import sqlite3
-from app.recipe_data import get_recipe_by_id, update_recipe_row, insert_recipe, delete_recipe_row, list_public_recipes, list_all_recipes_for_admin, list_recipes_for_user
-from app.services.recipe_service import validate_recipe_payload_for_create, validate_recipe_payload_for_update
+from app.data.recipe_data import get_recipe_by_id, update_recipe_row, insert_recipe, delete_recipe_row, list_public_recipes, list_all_recipes_for_admin, list_recipes_for_user
+from app.services.recipe_service import list_recipes_for_current_user, validate_recipe_payload_for_create, validate_recipe_payload_for_update
 from app.models import recipe_to_dict
+import sqlite3
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -94,3 +93,10 @@ def delete_recipe(recipe_id):
         ), 403
     delete_recipe_row(recipe_id)
     return "", 204
+
+@recipes_bp.get("/recipes/mine")
+@require_auth
+def get_mine():
+    user_id = g.current_user_id
+    rows = list_recipes_for_current_user(user_id)
+    return jsonify([recipe_to_dict(r) for r in rows]) 
