@@ -4,7 +4,7 @@ import jwt  # pyright: ignore[reportMissingImports]
 from flask import Flask, app, g, jsonify, request, current_app
 from security_utils import hash_password, verify_password, DUMMY_HASH
 from dotenv import load_dotenv # pyright: ignore[reportMissingImports]
-from config import Config, DevelopmentConfig, ProductionConfig
+from config import Config, DevelopmentConfig, ProductionConfig, TestingConfig
 from app.middleware import load_authenticated_identity, auth_error_response, can_modify_recipe, require_auth
 
 load_dotenv()
@@ -26,6 +26,7 @@ def create_app(config_name="development"):
     config_classes = {
         "development": DevelopmentConfig,
         "production": ProductionConfig,
+        "testing": TestingConfig,
     }
 
     config_class = config_classes.get(config_name, Config)

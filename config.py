@@ -6,3 +6,7 @@ class DevelopmentConfig(Config):
     DEBUG = True
 class ProductionConfig(Config):
     DEBUG = False
+
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE_URL = "recipes_test.db"
