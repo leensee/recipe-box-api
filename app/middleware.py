@@ -1,8 +1,6 @@
-from flask import g, request, jsonify
+from flask import g, request, jsonify, current_app
 from functools import wraps
 import jwt # pyright: ignore[reportMissingImports]
-from security_utils import verify_password, DUMMY_HASH
-import os
 
 def load_authenticated_identity():
     auth_header = request.headers.get("Authorization", "")
@@ -13,7 +11,7 @@ def load_authenticated_identity():
     try:
         payload = jwt.decode(
             token,
-            os.environ["JWT_SECRET"],
+            current_app.config["JWT_SECRET"],
             algorithms=["HS256"],
         )
     except jwt.ExpiredSignatureError:

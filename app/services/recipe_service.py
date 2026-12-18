@@ -1,5 +1,9 @@
-from app import RECIPE_FIELDS_ERROR
 from app.data.recipe_data import list_recipes_owned_by_user
+
+RECIPE_FIELDS_ERROR = (
+    "Title and ingredients must be non-empty strings; "
+    "instructions must be a string"
+)
 
 def validate_recipe_payload_for_create(data):
     if (
@@ -7,8 +11,8 @@ def validate_recipe_payload_for_create(data):
         or not isinstance(data.get("title"), str)
         or not isinstance(data.get("ingredients"), str)
         or not isinstance(data.get("instructions", ""), str)
-        or not data["title"].strip()
-        or not data["ingredients"].strip()
+        or not data["title"]
+        or not data["ingredients"]
     ):
         return False, RECIPE_FIELDS_ERROR
     return True, None
@@ -21,7 +25,7 @@ def validate_recipe_payload_for_update(data):
         if column in data:
             value = data[column]
             if not isinstance(value, str) or (
-                column != "instructions" and not value.strip()
+                column != "instructions" and not value
             ):
                 return False, RECIPE_FIELDS_ERROR, [], []
             fields.append(f"{column} = ?")

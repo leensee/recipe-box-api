@@ -69,7 +69,7 @@ def worker(src_dir, out_path):
         application = appmod.create_app("development")
         db_path = application.config["DATABASE_URL"]
     else:
-        application = appmod.app
+        application = getattr(appmod, "app")
         db_path = getattr(appmod, "DATABASE")
     db_path = os.path.abspath(db_path)
 
