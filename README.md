@@ -22,24 +22,27 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root with a signing secret. `.env` is git-ignored, so never commit it.
+Create a `.env` file in the project root. `.env` is git-ignored, so never commit it.
 
 ```bash
-python -c "import secrets; print('JWT_SECRET=' + secrets.token_urlsafe(32))" > .env
+python -c "import secrets; print('APP_ENV=development\nJWT_SECRET=' + secrets.token_urlsafe(32) + '\nDATABASE_URL=recipes.db')" > .env
 ```
 
-The app refuses to start without `JWT_SECRET`. Use at least 32 bytes; the command above generates one.
+| Setting | Purpose |
+| --- | --- |
+| `APP_ENV` | `development`, `production` or `testing`. Defaults to `production`. |
+| `JWT_SECRET` | Signs login tokens. Required. Use at least 32 bytes. |
+| `DATABASE_URL` | Path to the SQLite file, such as `recipes.db`. Required. |
 
-Then create the database and start the server:
+Then start the server:
 
 ```bash
-python init_db.py
 python app.py
 ```
 
-The server runs at `http://localhost:5000`. `init_db.py` seeds three recipes, one of which ("Secret family hot sauce") is private and has no owner. It's safe to run again: it adds any missing columns and indexes to an existing database and only seeds an empty one.
+The server runs at `http://localhost:5000`. At startup the app creates any missing tables, columns and indexes, and seeds three recipes if the database is empty. One of them ("Secret family hot sauce") is private and has no owner.
 
-If your `recipes.db` was created before 2026-11-17 and contains usernames or emails that differ only by case (for example `test_user` and `Test_User`), `init_db.py` stops with an `IntegrityError` when it adds the case-insensitive indexes. Rename or remove one account in each duplicate pair, or delete `recipes.db` (which erases all users and recipes) and run `init_db.py` again.
+If your `recipes.db` was created before 2026-11-17 and contains usernames or emails that differ only by case (for example `test_user` and `Test_User`), the app stops at startup with an `IntegrityError` when it adds the case-insensitive indexes. Rename or remove one account in each duplicate pair, or delete `recipes.db` (which erases all users and recipes) and start the app again.
 
 ## Authentication
 
@@ -97,6 +100,7 @@ The role is read from the token, so log in again afterwards.
 | POST | /login | None | 200 + token | 400 missing fields · 401 invalid credentials |
 | GET | /recipes | Optional | 200 | 401 invalid or expired token |
 | GET | /recipes/&lt;id&gt; | Private recipes only | 200 | 401 · 403 not owner or admin · 404 |
+| GET | /recipes/mine | Required | 200 | 401 |
 | POST | /recipes | Required | 201 | 400 bad body · 401 · 409 duplicate title |
 | PATCH | /recipes/&lt;id&gt; | Required | 200 | 400 · 401 · 403 not owner or admin · 404 · 409 |
 | DELETE | /recipes/&lt;id&gt; | Required | 204 | 401 · 403 not owner or admin · 404 |
@@ -110,7 +114,7 @@ How the error codes are used:
 ## How it's protected
 
 - **Passwords** are stored as salted scrypt hashes (`security_utils.py`), never as plain text.
-- **`@require_auth`** (in `app.py`) guards every write route. It verifies the token's signature and expiry before the route runs, then exposes the caller's identity as `g.current_user_id` and `g.current_user_role`.
+- **`@require_auth`** (in `app/middleware.py`) guards every write route and `GET /recipes/mine`. It verifies the token's signature and expiry before the route runs, then exposes the caller's identity as `g.current_user_id` and `g.current_user_role`.
 - **`can_modify_recipe`** is the single owner-or-admin rule. It decides who can read a private recipe and who can edit or delete any recipe. The owner always comes from the verified token, never from the request.
 - **All SQL is parameterized,** so user input is always treated as data, never as part of a query.
 

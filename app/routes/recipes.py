@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request, g
-from app import load_authenticated_identity, auth_error_response, can_modify_recipe, require_auth, RECIPE_FIELDS_ERROR
+from app.middleware import load_authenticated_identity, auth_error_response, can_modify_recipe, require_auth
 from app.data.recipe_data import get_recipe_by_id, update_recipe_row, insert_recipe, delete_recipe_row, list_public_recipes, list_all_recipes_for_admin, list_recipes_for_user
 from app.services.recipe_service import list_recipes_for_current_user, validate_recipe_payload_for_create, validate_recipe_payload_for_update
 from app.models import recipe_to_dict
