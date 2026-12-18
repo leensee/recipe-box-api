@@ -56,7 +56,7 @@
 - [x] Move Flask app into package `app/` with `app/__init__.py`.
 - [x] Replace global `app = Flask(__name__)` with `create_app(config_name)` factory.
 - [x] Register all routes and teardown handlers inside `create_app`.
-- [x] Update `wsgi.py` to import `create_app` and build `app = create_app("development")`.
+- [x] Update `wsgi.py` to import `create_app` and build `app = create_app()`; `APP_ENV` selects the config.
 - [x] Verify behavior unchanged via smoke test: register → login → list recipes.
 - [x] Confirm factory can create multiple independent app instances in a Python REPL.
 
