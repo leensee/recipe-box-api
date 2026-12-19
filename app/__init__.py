@@ -1,6 +1,6 @@
 from flask import Flask, jsonify
 from config import CONFIGS, DEFAULT_CONFIG
-
+from app.extensions import db
 
 def create_app(config_name=None):
     config_name = config_name or DEFAULT_CONFIG
@@ -14,10 +14,12 @@ def create_app(config_name=None):
         if not app.config[setting]:
             raise RuntimeError(f"{setting} is not set")
 
+    db.init_app(app)
 
     from app.db import close_db, init_db
     app.teardown_appcontext(close_db)
     init_db(app)
+   
 
     @app.get("/")
     def hello():
