@@ -1,4 +1,5 @@
 from app.data.recipe_data import list_recipes_owned_by_user
+from app.models_orm import Recipe
 
 RECIPE_FIELDS_ERROR = (
     "Title and ingredients must be non-empty strings; "
@@ -38,4 +39,10 @@ def validate_recipe_payload_for_update(data):
     return True, None, fields, values
 
 def list_recipes_for_current_user(user_id):
-    return list_recipes_owned_by_user(user_id)       
+    return Recipe.query.filter_by(owner_id=user_id).order_by(Recipe.id).all()
+
+def list_public_recipes():
+    return Recipe.query.filter_by(is_public=1).order_by(Recipe.id).all()
+
+def get_recipe_by_id_orm(recipe_id):
+    return Recipe.query.filter_by(id=recipe_id).first()
