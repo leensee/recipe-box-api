@@ -5,4 +5,5 @@ def recipe_to_dict(recipe):
         "ingredients": recipe.ingredients,
         "instructions": recipe.instructions,
         "is_public": bool(recipe.is_public),
+        "owner": recipe.owner.username if recipe.owner else None,
     }

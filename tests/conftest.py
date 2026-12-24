@@ -20,3 +20,24 @@ def login(client):
         token = client.post("/login", json=user).json["token"]
         return {"Authorization": f"Bearer {token}"}
     return _login
+
+
+@pytest.fixture()
+def count_queries(app):
+    """with count_queries() as seen: ... then chek len(seen)"""
+    from contextlib import contextmanager
+    from sqlalchemy import event
+    from app.extensions import db
+
+    @contextmanager
+    def _count():
+        seen = []
+        def note(conn, cursor, statement, *rest):
+            seen.append(statement)
+            
+        with app.app_context():
+            engine = db.engine
+        event.listen(engine, "before_cursor_execute", note)
+        yield seen
+        event.remove(engine, "before_cursor_execute", note)
+    return _count

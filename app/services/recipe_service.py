@@ -1,14 +1,21 @@
 from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models_orm import Recipe
+from sqlalchemy.orm import selectinload
 
 class DuplicateTitle(Exception):
     """Raised when a recipe with the same title already exists for the user."""
+
 
 RECIPE_FIELDS_ERROR = (
     "Title and ingredients must be non-empty strings; "
     "instructions must be a string"
 )
+
+
+def _recipes():
+    """Return a Recipe query with loading options and Recipe.id ordering applied."""
+    return Recipe.query.options(selectinload(Recipe.owner)).order_by(Recipe.id) # pyright: ignore[reportArgumentType]
 
 def validate_recipe_payload_for_create(data):
     if (
@@ -67,21 +74,18 @@ def get_recipe(recipe_id):
     return db.session.get(Recipe, recipe_id)
 
 def list_public_recipes():
-    return Recipe.query.filter_by(is_public=1).order_by(Recipe.id).all()
+    return _recipes().filter_by(is_public=1).all()
 
 def list_all_recipes():
-    return Recipe.query.order_by(Recipe.id).all()
+    return _recipes().all()
 
 def list_recipes_visible_to(user_id):
-    return Recipe.query.filter(
+    return _recipes().filter(
         (Recipe.is_public == 1) | (Recipe.owner_id == user_id)
-    ).order_by(Recipe.id).all()
+    ).all()
 
 def list_recipes_owned_by(user_id):
-    return Recipe.query.filter(Recipe.owner_id == user_id).order_by(Recipe.id).all()
-
-
-
+    return _recipes().filter(Recipe.owner_id == user_id).all()
 
 def _commit():
     try:
