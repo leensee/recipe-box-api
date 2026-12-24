@@ -1,5 +1,9 @@
-from app.data.recipe_data import list_recipes_owned_by_user
+from sqlalchemy.exc import IntegrityError
+from app.extensions import db
 from app.models_orm import Recipe
+
+class DuplicateTitle(Exception):
+    """Raised when a recipe with the same title already exists for the user."""
 
 RECIPE_FIELDS_ERROR = (
     "Title and ingredients must be non-empty strings; "
@@ -19,30 +23,69 @@ def validate_recipe_payload_for_create(data):
     return True, None
 
 def validate_recipe_payload_for_update(data):
+    """
+    Validate the data for updating a recipe.
+    Returns a tuple (is_valid, error_message, changes_dict)."""
     if not isinstance(data, dict) or not data:
-        return False, "A JSON body is required", [], []
-    fields, values = [], []
+        return False, "A JSON body is required", {}
+    changes = {}
     for column in ("title", "ingredients", "instructions"):
         if column in data:
-            value = data[column]
-            if not isinstance(value, str) or (
-                column != "instructions" and not value
+            changes[column] = data[column]
+            if not isinstance(data[column], str) or (
+                column != "instructions" and not data[column]
             ):
-                return False, RECIPE_FIELDS_ERROR, [], []
-            fields.append(f"{column} = ?")
-            values.append(value)
+                return False, RECIPE_FIELDS_ERROR, {}      
     if "is_public" in data:
-        fields.append("is_public = ?")
-        values.append(1 if data["is_public"] else 0)
-    if not fields:
-        return False, "Nothing to update", [], []
-    return True, None, fields, values
+        changes["is_public"] = 1 if data["is_public"] else 0
+    if not changes:
+        return False, "Nothing to update", {}
+    return True, None, changes
 
-def list_recipes_for_current_user(user_id):
-    return Recipe.query.filter_by(owner_id=user_id).order_by(Recipe.id).all()
+def create_recipe(data, owner_id):
+    recipe = Recipe()
+    recipe.title = data["title"]
+    recipe.ingredients = data["ingredients"]
+    recipe.instructions = data.get("instructions", "")
+    recipe.is_public = 1 if data.get("is_public", 1) else 0
+    recipe.owner_id = owner_id
+    db.session.add(recipe)
+    _commit()
+    return recipe
+
+def update_recipe(recipe, changes):
+    for column, value in changes.items():
+        setattr(recipe, column, value)
+    _commit()
+    return recipe
+
+def delete_recipe(recipe):
+    db.session.delete(recipe)
+    db.session.commit()
+
+def get_recipe(recipe_id):
+    return db.session.get(Recipe, recipe_id)
 
 def list_public_recipes():
     return Recipe.query.filter_by(is_public=1).order_by(Recipe.id).all()
 
-def get_recipe_by_id_orm(recipe_id):
-    return Recipe.query.filter_by(id=recipe_id).first()
+def list_all_recipes():
+    return Recipe.query.order_by(Recipe.id).all()
+
+def list_recipes_visible_to(user_id):
+    return Recipe.query.filter(
+        (Recipe.is_public == 1) | (Recipe.owner_id == user_id)
+    ).order_by(Recipe.id).all()
+
+def list_recipes_owned_by(user_id):
+    return Recipe.query.filter(Recipe.owner_id == user_id).order_by(Recipe.id).all()
+
+
+
+
+def _commit():
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise DuplicateTitle("A recipe with this title already exists for the user.")

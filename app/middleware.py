@@ -1,7 +1,6 @@
 from flask import g, request, jsonify, current_app
 from functools import wraps
 import jwt # pyright: ignore[reportMissingImports]
-from app.models import _get_field
 
 def load_authenticated_identity():
     auth_header = request.headers.get("Authorization", "")
@@ -44,7 +43,7 @@ def auth_error_response(message, error_code):
 
 def can_modify_recipe(user_id, role, recipe):
     is_admin = (role == "admin")
-    is_owner = (_get_field(recipe, "owner_id") == user_id)
+    is_owner = (recipe.owner_id == user_id)
     return is_admin or is_owner
 
 

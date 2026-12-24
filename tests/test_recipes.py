@@ -51,3 +51,48 @@ def test_create_read_update_delete(client, login):
     response = client.get(recipe_url, headers=ann_headers)
     assert response.status_code == 404
 
+
+def test_username_is_case_insensitive(client, login):
+    """Test that usernames are case-insensitive for registration and login."""
+
+    # Log in as "ann" (lowercase), should succeed with 200
+    login("ann")
+
+    # Build a login payload with uppercase username "ANN", different email, and password "pw"
+    login_payload = {
+        "username": "ANN",
+        "email": "different@example.com",
+        "password": "pw",
+    }
+
+    # Attempt to register with the uppercase username, different email, same password payload, should fail with 409 (duplicate)
+    response = client.post("/register", json=login_payload)
+    assert response.status_code == 409
+
+    # Attempt to log in with the same payload, should succeed with 200
+    response = client.post("/login", json=login_payload)
+    assert response.status_code == 200
+
+
+def test_session_survives_a_duplicate(client, login):
+    """Test that a duplicate recipe title does not break the session for the user who created the original recipe."""
+
+    # Log in as "ann" and keep her auth headers
+    ann_headers = login("ann")
+
+    # Create a recipe with title "Toast" and ingredients "bread" as ann, should succeed with 201
+    recipe_data = {
+        "title": "Toast",
+        "ingredients": "bread",
+        "instructions": "Put bread in toaster",
+    }
+    response = client.post("/recipes", json=recipe_data, headers=ann_headers)
+    assert response.status_code == 201
+
+    # Attempt to create another recipe with the same title "Toast" as ann, should fail with 409
+    response = client.post("/recipes", json=recipe_data, headers=ann_headers)
+    assert response.status_code == 409
+
+    # Check that GET /recipes still works witb no headers, should succeed with 200
+    response = client.get("/recipes")
+    assert response.status_code == 200
