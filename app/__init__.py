@@ -23,10 +23,10 @@ def create_app(config_name=None, overrides=None):
     
     extensions.db.init_app(app)
 
-    from app.db import close_db, init_db
-    app.teardown_appcontext(close_db)
-    init_db(app)
-   
+    extensions.migrate.init_app(app, extensions.db) 
+
+    from app.seed import seed_command
+    app.cli.add_command(seed_command)
 
     @app.get("/")
     def hello():

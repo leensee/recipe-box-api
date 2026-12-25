@@ -1,9 +1,16 @@
 import pytest
 from app import create_app
+from flask_migrate import upgrade
+from app.seed import seed_recipes
 
 @pytest.fixture()
 def app(tmp_path):
-    return create_app("testing", {"DATABASE_URL": str(tmp_path / "test.db")})
+    """Create and configure a new app instance for each test."""
+    app = create_app("testing", overrides={"DATABASE_URL": str(tmp_path / "test.db")})
+    with app.app_context():
+        upgrade()
+        seed_recipes()
+    return app
 
 
 @pytest.fixture()
