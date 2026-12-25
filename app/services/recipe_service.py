@@ -12,6 +12,8 @@ RECIPE_FIELDS_ERROR = (
     "instructions must be a string"
 )
 
+SERVINGS_ERROR = "Servings must be a whole number of 1 or more"
+
 
 def _recipes():
     """Return a Recipe query with loading options and Recipe.id ordering applied."""
@@ -27,6 +29,8 @@ def validate_recipe_payload_for_create(data):
         or not data["ingredients"]
     ):
         return False, RECIPE_FIELDS_ERROR
+    if not _valid_servings(data.get("servings", 1)):
+        return False, SERVINGS_ERROR
     return True, None
 
 def validate_recipe_payload_for_update(data):
@@ -42,7 +46,11 @@ def validate_recipe_payload_for_update(data):
             if not isinstance(data[column], str) or (
                 column != "instructions" and not data[column]
             ):
-                return False, RECIPE_FIELDS_ERROR, {}      
+                return False, RECIPE_FIELDS_ERROR, {}
+    if "servings" in data:
+        if not _valid_servings(data["servings"]):
+            return False, SERVINGS_ERROR, {}
+        changes["servings"] = data["servings"]
     if "is_public" in data:
         changes["is_public"] = 1 if data["is_public"] else 0
     if not changes:
@@ -55,6 +63,7 @@ def create_recipe(data, owner_id):
     recipe.ingredients = data["ingredients"]
     recipe.instructions = data.get("instructions", "")
     recipe.is_public = 1 if data.get("is_public", 1) else 0
+    recipe.servings = data.get("servings", 1)
     recipe.owner_id = owner_id
     db.session.add(recipe)
     _commit()
@@ -93,3 +102,7 @@ def _commit():
     except IntegrityError:
         db.session.rollback()
         raise DuplicateTitle("A recipe with this title already exists for the user.")
+
+def _valid_servings(value):
+    """Return True if value is a whole number of 1 or more, else False."""
+    return type(value) is int and value >= 1
