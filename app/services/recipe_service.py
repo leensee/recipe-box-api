@@ -1,11 +1,14 @@
 from sqlalchemy.exc import IntegrityError
-from app.extensions import db
-from app.models_orm import Recipe
 from sqlalchemy.orm import selectinload
+from app.extensions import db, cache
+from app.models_orm import Recipe
+from app.models import recipe_to_dict
+
 
 class DuplicateTitle(Exception):
     """Raised when a recipe with the same title already exists for the user."""
 
+PUBLIC_RECIPES_KEY = "recipes:public"
 
 RECIPE_FIELDS_ERROR = (
     "Title and ingredients must be non-empty strings; "
@@ -82,8 +85,9 @@ def delete_recipe(recipe):
 def get_recipe(recipe_id):
     return db.session.get(Recipe, recipe_id)
 
+@cache.cached(key_prefix=PUBLIC_RECIPES_KEY)
 def list_public_recipes():
-    return _recipes().filter_by(is_public=1).all()
+    return [recipe_to_dict(r) for r in _recipes().filter_by(is_public=1).all()]
 
 def list_all_recipes():
     return _recipes().all()

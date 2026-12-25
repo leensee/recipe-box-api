@@ -25,6 +25,8 @@ def create_app(config_name=None, overrides=None):
 
     extensions.migrate.init_app(app, extensions.db) 
 
+    extensions.cache.init_app(app)
+    
     from app.seed import seed_command
     app.cli.add_command(seed_command)
 

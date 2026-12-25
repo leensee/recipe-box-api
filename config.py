@@ -9,6 +9,9 @@ class Config:
     TESTING = False
     DATABASE_URL = os.environ.get("DATABASE_URL")
     JWT_SECRET = os.environ.get("JWT_SECRET")
+    CACHE_TYPE = os.environ.get("CACHE_TYPE", "SimpleCache")
+    CACHE_REDIS_URL = os.environ.get("REDIS_URL")
+    CACHE_DEFAULT_TIMEOUT = 60
 
 
 class DevelopmentConfig(Config):

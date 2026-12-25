@@ -8,8 +8,7 @@ recipes_bp = Blueprint("recipes", __name__)
 @recipes_bp.get("/recipes")
 def list_recipes():
     if "Authorization" not in request.headers:
-        rows = service.list_public_recipes()
-        return jsonify([recipe_to_dict(r) for r in rows])
+        return jsonify(service.list_public_recipes())
     user_id, role, error = load_authenticated_identity()
     if error:
         return auth_error_response(*error)

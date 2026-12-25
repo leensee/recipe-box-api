@@ -3,8 +3,10 @@ from flask_sqlalchemy import SQLAlchemy # pyright: ignore[reportMissingImports]
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from flask_migrate import Migrate
+from flask_caching import Cache
 
 db = SQLAlchemy()
+cache = Cache()
 
 def include_object(_obj, name, type_, _reflected, compare_to):
     if type_ == "index" and name.endswith("_nocase"):
