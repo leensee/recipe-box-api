@@ -80,7 +80,7 @@ def update_recipe(recipe, changes):
 
 def delete_recipe(recipe):
     db.session.delete(recipe)
-    db.session.commit()
+    _commit()
 
 def get_recipe(recipe_id):
     return db.session.get(Recipe, recipe_id)
@@ -106,6 +106,7 @@ def _commit():
     except IntegrityError:
         db.session.rollback()
         raise DuplicateTitle("A recipe with this title already exists for the user.")
+    cache.delete(PUBLIC_RECIPES_KEY)
 
 def _valid_servings(value):
     """Return True if value is a whole number of 1 or more, else False."""
