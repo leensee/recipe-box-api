@@ -12,6 +12,9 @@ class Config:
     CACHE_TYPE = os.environ.get("CACHE_TYPE", "SimpleCache")
     CACHE_REDIS_URL = os.environ.get("REDIS_URL")
     CACHE_DEFAULT_TIMEOUT = 60
+    RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
+    RATELIMIT_STRATEGY = "fixed-window"
+    RATELIMIT_HEADERS_ENABLED = True
 
 
 class DevelopmentConfig(Config):
@@ -26,7 +29,7 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_URL = "recipes_test.db"
     JWT_SECRET = "testing-only-secret-never-used-in-production"
-
+    RATELIMIT_ENABLED = False
 
 CONFIGS = {
     "development": DevelopmentConfig,

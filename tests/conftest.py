@@ -4,19 +4,26 @@ from flask_migrate import upgrade
 from app.seed import seed_recipes
 
 @pytest.fixture()
-def app(tmp_path):
-    """Create and configure a new app instance for each test."""
-    app = create_app("testing", overrides={"DATABASE_URL": str(tmp_path / "test.db")})
-    with app.app_context():
-        upgrade()
-        seed_recipes()
-    return app
-
-
-@pytest.fixture()
 def client(app):
+    """client() returns a Flask test client for the app."""
     return app.test_client()
 
+@pytest.fixture()
+def make_app(tmp_path):
+    """make_app() returns a function that builds an app and accepts extra settings."""
+    def _make(**overrides):
+        settings = {"DATABASE_URL": str(tmp_path / "test.db"), **overrides}
+        app = create_app("testing", overrides=settings)
+        with app.app_context():
+            upgrade()
+            seed_recipes()
+        return app
+    return _make
+
+@pytest.fixture()
+def app(make_app):
+    """Calls make_app() with no extras, so the existing tests don't change."""
+    return make_app()
 
 @pytest.fixture()
 def login(client):

@@ -26,6 +26,12 @@ def create_app(config_name=None, overrides=None):
     extensions.migrate.init_app(app, extensions.db) 
 
     extensions.cache.init_app(app)
+
+    extensions.limiter.init_app(app)
+
+    @app.errorhandler(429)
+    def too_many_requests(_error):
+        return jsonify({"error": "Too many requests. Please try again later."}), 429
     
     from app.seed import seed_command
     app.cli.add_command(seed_command)

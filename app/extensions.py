@@ -4,9 +4,12 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from flask_migrate import Migrate
 from flask_caching import Cache
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 db = SQLAlchemy()
 cache = Cache()
+limiter = Limiter(key_func=get_remote_address)
 
 def include_object(_obj, name, type_, _reflected, compare_to):
     if type_ == "index" and name.endswith("_nocase"):
