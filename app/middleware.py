@@ -20,6 +20,8 @@ def load_authenticated_identity():
         return None, None, ("Invalid token", "invalid_token")
     user_id = payload.get("sub")
     role = payload.get("role")
+    if not isinstance(user_id, (str, int)):
+        return None, None, ("Invalid user in token", "invalid_token")
     try:
         user_id = int(user_id)
     except (TypeError, ValueError):
@@ -41,7 +43,7 @@ def auth_error_response(message, error_code):
 
 def can_modify_recipe(user_id, role, recipe):
     is_admin = (role == "admin")
-    is_owner = (recipe["owner_id"] == user_id)
+    is_owner = (recipe.owner_id == user_id)
     return is_admin or is_owner
 
 

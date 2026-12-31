@@ -1,9 +1,11 @@
 from flask import Blueprint, jsonify, request
 from app.services.auth_services import register_user as register_user_service, authenticate_user
+from app.extensions import limiter
 
 auth_bp = Blueprint("auth", __name__)
 
 @auth_bp.post("/register")
+@limiter.limit("10 per hour")
 def register_user():
     result = register_user_service(request.get_json(silent=True))
     if result["status"] == "invalid_input":
@@ -13,6 +15,7 @@ def register_user():
     return jsonify(result["user"]), 201
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute")
 def login():
     result = authenticate_user(request.get_json(silent=True))
     if result["status"] == "invalid_input":

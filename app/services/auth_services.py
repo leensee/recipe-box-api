@@ -1,6 +1,7 @@
 from security_utils import hash_password, verify_password, DUMMY_HASH
-from app.data.auth_data import get_user_by_username, insert_user
-import sqlite3
+from sqlalchemy.exc import IntegrityError
+from app.extensions import db
+from app.models_orm import User
 from datetime import datetime, timedelta, timezone
 import jwt # pyright: ignore[reportMissingImports]
 from flask import current_app
@@ -22,8 +23,16 @@ def register_user(data):
     password = data.get("password")
     password_hash = hash_password(password)
     try:
-        new_user_id = insert_user(username, email, password_hash)
-    except sqlite3.IntegrityError:
+        new_user = User()
+        new_user.username = username
+        new_user.email = email
+        new_user.password_hash = password_hash
+        db.session.add(new_user)
+        db.session.flush()
+        new_user_id = new_user.id
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         return {
             "status": "conflict",
             "errors": ["Username or email already exists"],
@@ -43,9 +52,9 @@ def authenticate_user(data):
                 "status": "invalid_input",
                 "errors": ["Username and password are required"],
             }        
-    user = get_user_by_username(data["username"])
+    user = User.query.filter(User.username.collate("NOCASE") == data["username"]).first()
     if user:
-        stored_hash = user["password_hash"]
+        stored_hash = user.password_hash
     else:
         stored_hash = DUMMY_HASH
     password_ok = verify_password(stored_hash, data["password"])
@@ -55,8 +64,8 @@ def authenticate_user(data):
                 "errors": ["Invalid username or password"],
             }
     payload = {
-            "sub": str(user["id"]),
-            "role": user["role"],
+            "sub": str(user.id),
+            "role": user.role,
             "exp": datetime.now(timezone.utc) + timedelta(hours=1),
         }
     token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
@@ -64,9 +73,9 @@ def authenticate_user(data):
     return {
             "status": "authenticated",
             "user": {
-                "id": user["id"],
-                "username": user["username"],
-                "role": user["role"],
+                "id": user.id,
+                "username": user.username,
+                "role": user.role,
                 "token": token,
             }
         }

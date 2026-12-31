@@ -34,15 +34,32 @@ python -c "import secrets; print('APP_ENV=development\nJWT_SECRET=' + secrets.to
 | `JWT_SECRET` | Signs login tokens. Required. Use at least 32 bytes. |
 | `DATABASE_URL` | Path to the SQLite file, such as `recipes.db`. Required. |
 
-Then start the server:
+Then set up the database.
+
+**New clone (no `recipes.db` yet):**
+
+```bash
+flask db upgrade
+flask seed
+```
+
+The first command builds the tables by running the migrations. The second adds three starter recipes. One of them ("Secret family hot sauce") is private and has no owner. If the database already has recipes, the second command does not add any additional recipes.
+
+**Existing `recipes.db` from before migrations were added:** its tables already exist, so run this once instead:
+
+```bash
+flask db stamp 0001
+```
+
+This adds an alembic_version table and records the version, without changing your tables or data. After that, use `flask db upgrade` for every later migration.
+
+Start the server:
 
 ```bash
 python app.py
 ```
 
-The server runs at `http://localhost:5000`. At startup the app creates any missing tables, columns and indexes, and seeds three recipes if the database is empty. One of them ("Secret family hot sauce") is private and has no owner.
-
-If your `recipes.db` was created before 2026-11-17 and contains usernames or emails that differ only by case (for example `test_user` and `Test_User`), the app stops at startup with an `IntegrityError` when it adds the case-insensitive indexes. Rename or remove one account in each duplicate pair, or delete `recipes.db` (which erases all users and recipes) and start the app again.
+The server runs at `http://localhost:5000`. The app no longer creates or changes tables at startup.
 
 ## Authentication
 
