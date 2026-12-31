@@ -46,4 +46,7 @@ def create_app(config_name=None, overrides=None):
     from app.routes.auth import auth_bp
     app.register_blueprint(auth_bp)
 
+    from app.routes.reviews import reviews_bp
+    app.register_blueprint(reviews_bp)
+    
     return app

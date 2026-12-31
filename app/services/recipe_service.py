@@ -3,6 +3,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db, cache
 from app.models_orm import Recipe
 from app.models import recipe_to_dict
+from app.services.review_service import review_summary
 
 
 class DuplicateTitle(Exception):
@@ -79,8 +80,10 @@ def update_recipe(recipe, changes):
     return recipe
 
 def delete_recipe(recipe):
+    recipe_id = recipe.id
     db.session.delete(recipe)
     _commit()
+    cache.delete_memoized(review_summary, recipe_id)
 
 def get_recipe(recipe_id):
     return db.session.get(Recipe, recipe_id)
