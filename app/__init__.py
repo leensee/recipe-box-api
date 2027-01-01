@@ -48,5 +48,8 @@ def create_app(config_name=None, overrides=None):
 
     from app.routes.reviews import reviews_bp
     app.register_blueprint(reviews_bp)
+
+    from app.routes.details import details_bp
+    app.register_blueprint(details_bp)
     
     return app

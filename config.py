@@ -15,6 +15,7 @@ class Config:
     RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "memory://")
     RATELIMIT_STRATEGY = "fixed-window"
     RATELIMIT_HEADERS_ENABLED = True
+    PARTNER_URL = os.environ.get("PARTNER_URL", "http://localhost:5001")
 
 
 class DevelopmentConfig(Config):
